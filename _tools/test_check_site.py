@@ -60,7 +60,8 @@ INDEX = """<!DOCTYPE html>
 </main>
 <footer><a href="/terms">Terms</a> <a href="/refunds">Refund Policy</a> <a href="/acceptable-use">Acceptable Use</a>
 <a href="/make-good">Make-Good</a> <a href="/privacy">Privacy Notice</a> <a href="/cookies">Cookies</a>
-<a href="mailto:support@meterless.com">support</a> <a href="https://example.org/x">x</a></footer>
+<a href="mailto:support@meterless.com">support</a> <a href="https://example.org/x">x</a>
+<p class="footer-notice">Our order process is conducted by our online reseller FastSpring. FastSpring is the Merchant of Record for all our orders. FastSpring handles all customer service inquiries and returns.</p></footer>
 </body></html>
 """
 
@@ -163,7 +164,7 @@ def test_a_terms_page_and_a_link_to_it_are_allowed_now(site):
     s, _ = site
     (s / "terms").mkdir()
     (s / "terms" / "index.html").write_text(
-        "<p>terms</p>" + site_footer.FOOTER_NAV_HTML)
+        "<p>terms</p>" + site_footer.FOOTER_HTML)
     assert _reds(site) == []
 
 
@@ -206,6 +207,84 @@ def test_NEGATIVE_CONTROL_a_page_with_no_footer_goes_red(site):
     s, _ = site
     (s / "about.html").write_text("<p>no footer here</p>")
     assert any(r["file"] == "about.html" for r in _reds(site, "footer"))
+
+
+# ── the FastSpring notice in the footer (ruling 734 item 2c) ───────────────────────────────────
+def test_the_footer_notice_is_FastSprings_standard_notice_verbatim():
+    """Ruling 734 item 2c: the notice text, word for word, and the HTML that carries it."""
+    assert site_footer.FOOTER_NOTICE == (
+        "Our order process is conducted by our online reseller FastSpring. FastSpring is the Merchant of "
+        "Record for all our orders. FastSpring handles all customer service inquiries and returns.")
+    assert site_footer.FOOTER_NOTICE_HTML == '<p class="footer-notice">' + site_footer.FOOTER_NOTICE + "</p>"
+
+
+@pytest.mark.parametrize("page", FOOTER_PAGES)
+def test_every_footer_page_carries_the_notice_once(site, page):
+    s, _ = site
+    text = (s / page).read_text()
+    assert text.count(site_footer.FOOTER_NOTICE) == 1, page
+    assert not any(r["file"] == page for r in _reds(site, "footer"))
+
+
+@pytest.mark.parametrize("page", FOOTER_PAGES)
+@pytest.mark.parametrize("old,new", [
+    ("FastSpring handles all customer service inquiries and returns.",
+     "FastSpring handles all customer service enquiries and returns."),      # one word changed
+    ("for all our orders. FastSpring", "for all our orders.  FastSpring"),    # one byte added
+    ("Our order process is conducted by our online reseller FastSpring. ", ""),  # a sentence dropped
+])
+def test_NEGATIVE_CONTROL_an_altered_footer_notice_goes_red(site, page, old, new):
+    s, _ = site
+    p = s / page
+    text = p.read_text()
+    i = text.rindex('class="footer-notice"')
+    assert old in text[i:], page
+    p.write_text(text[:i] + text[i:].replace(old, new, 1))
+    assert any(r["file"] == page for r in _reds(site, "footer"))
+
+
+@pytest.mark.parametrize("page", FOOTER_PAGES)
+def test_NEGATIVE_CONTROL_a_missing_footer_notice_goes_red(site, page):
+    s, _ = site
+    p = s / page
+    text = p.read_text()
+    assert 'class="footer-notice"' in text, page
+    p.write_text(text.replace('class="footer-notice"', 'class="footer-note"', 1))
+    assert any(r["file"] == page for r in _reds(site, "footer"))
+
+
+def test_NEGATIVE_CONTROL_a_second_footer_notice_goes_red(site):
+    s, _ = site
+    p = s / "joined" / "index.html"
+    text = p.read_text()
+    p.write_text(text.replace("</footer>", site_footer.FOOTER_NOTICE_HTML + "</footer>", 1))
+    assert any(r["file"] == "joined/index.html" for r in _reds(site, "footer"))
+
+
+@pytest.mark.parametrize("page", FOOTER_PAGES)
+@pytest.mark.parametrize("where", ["</footer>", "</main>"])
+def test_NEGATIVE_CONTROL_a_second_plain_copy_of_the_notice_goes_red(site, page, where):
+    """L4: the notice TEXT must occur exactly once on the page, byte-exact. A second plain copy (no
+    footer-notice element, so the element count stays one) must still go red."""
+    s, _ = site
+    p = s / page
+    text = p.read_text()
+    assert text.count(site_footer.FOOTER_NOTICE) == 1 and where in text, page
+    p.write_text(text.replace(where, "<p>" + site_footer.FOOTER_NOTICE + "</p>" + where, 1))
+    parsed = check_site._Page()
+    parsed.feed(p.read_text())
+    assert [t for _tag, t in parsed.notices] == [site_footer.FOOTER_NOTICE]   # still ONE element
+    assert any(r["file"] == page for r in _reds(site, "footer"))
+
+
+def test_NEGATIVE_CONTROL_an_entity_encoded_footer_notice_goes_red(site):
+    """The notice must be byte-exact in the file: text that only DECODES to it is not the notice."""
+    s, _ = site
+    p = s / "privacy" / "index.html"
+    text = p.read_text()
+    i = text.rindex('class="footer-notice"')
+    p.write_text(text[:i] + text[i:].replace("Merchant of Record", "Merchant&#32;of Record", 1))
+    assert any(r["file"] == "privacy/index.html" for r in _reds(site, "footer"))
 
 
 # ── legal ──────────────────────────────────────────────────────────────────────────────────────
@@ -310,21 +389,22 @@ def test_NEGATIVE_CONTROL_a_form_that_no_longer_posts_to_the_waitlist_goes_red(s
 
 # ── the record ─────────────────────────────────────────────────────────────────────────────────
 def test_the_pins_are_the_ruled_full_digests():
-    """Ruling 581 (re-pins 554), acceptable-use re-pinned to v1.4 by ruling 588 (7 Oct 2026): six routes,
-    full sha256. A change here changes what the apex may serve."""
+    """Ruling 581 (re-pins 554), acceptable-use re-pinned to v1.4 by ruling 588 (7 Oct 2026), all six
+    re-pinned to the FastSpring versions by ruling 734 (16 Oct 2026): six routes, full sha256. A change
+    here changes what the apex may serve."""
     assert legal_pins.PINS == {
-        "terms": ("terms-v1.3-2026-10-06.md",
-                  "3575731ae77317a82e3a32af0b7de482cfa0395c9cdce4257a7c609b2044ffd1"),
-        "refunds": ("refunds-v1.0-2026-10-06.md",
-                    "53e194d63b96f89f2e6db1d1acae42d5742052ee602fbaf72996c960acad723d"),
-        "acceptable-use": ("acceptable-use-v1.4-2026-10-07.md",
-                           "d5e6789dccb6f4e30e86475754f6163b7206427e4651a20f13fdee352c749b28"),
-        "make-good": ("make-good-v1.3-2026-10-06.md",
-                      "9c340f6414873ae3fc954ac9e681e6f06d40f303114c2f8442353ca61e206be5"),
-        "privacy": ("privacy-v1.4-2026-10-06.md",
-                    "0e52379bc13017263994da4a58bec8e4d8a8330588cf455aa795f3f86928f7f3"),
-        "cookies": ("cookies-v1.3-2026-10-06.md",
-                    "1699656ba8955d06e1d992267f5abc7920c8498fbc287430750b01d4f8382ab4"),
+        "terms": ("terms-v1.4-2026-10-16.md",
+                  "1957bc60edec5ee1c9503edce50d8e3e2e2d74d01dd39cafc688a3c6e30386dc"),
+        "refunds": ("refunds-v1.1-2026-10-16.md",
+                    "65af39f39711b305b4f669d03d156b96784e8d62f42b07f8ce10a7f8a1f3d461"),
+        "acceptable-use": ("acceptable-use-v1.5-2026-10-16.md",
+                           "d0bd1d067bcea8d539b105e4f76b70adb7ce15c907327ee9a8caeb559d563ec5"),
+        "make-good": ("make-good-v1.4-2026-10-16.md",
+                      "2697cadf628d4f69e11c7401aba8b411a4266c81636af332f73694f73d30ab03"),
+        "privacy": ("privacy-v1.5-2026-10-16.md",
+                    "4f3b906ddb36087045c1e223051792ae0f2768262999aa651e17078809406e2e"),
+        "cookies": ("cookies-v1.4-2026-10-16.md",
+                    "fea3fb33dc74ca1988576153efbcee3047cbc7b3d373e9706e0ab6a3db98d41a"),
     }
 
 

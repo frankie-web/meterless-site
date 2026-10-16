@@ -13,6 +13,9 @@ Checks, each with a negative control in `test_check_site.py`:
   cookies      no script touches document.cookie or cookieStore; no <meta http-equiv=set-cookie>.
   footer       (ruling 581 item 4) every published HTML page carries site_footer.FOOTER_LINKS as one
                unbroken run of anchors: the same labels, the same relative hrefs, the same order.
+               (ruling 734 item 2c) and exactly one element of class "footer-notice" whose text is
+               site_footer.FOOTER_NOTICE, FastSpring's standard notice, and that text exactly ONCE in
+               the file, byte for byte (a second plain copy is red).
                (The old `terms` check, which refused any /terms page, is retired by ruling 581,
                which publishes /terms.)
   legal        each of the six pinned routes (terms, refunds, acceptable-use, make-good, privacy,
@@ -96,6 +99,8 @@ class _Page(html.parser.HTMLParser):
         self.resources, self.navigation, self.forms, self.scripts, self.styles = [], [], [], [], []
         self.anchors = []                     # [(href, text)] in document order
         self._a = None
+        self.notices = []                     # [tag, text] of each class="footer-notice" element
+        self._notice = None
         self.meta_cookie = False
         self._in = None
         self._form = None
@@ -109,6 +114,9 @@ class _Page(html.parser.HTMLParser):
             self._form["fields"].append(a.get("name", ""))
         if tag == "meta" and a.get("http-equiv", "").lower() == "set-cookie":
             self.meta_cookie = True
+        if "footer-notice" in a.get("class", "").split():
+            self._notice = [tag, ""]
+            self.notices.append(self._notice)
         for k, v in a.items():
             if k == "xmlns" or k.startswith("xmlns:"):
                 continue                      # a namespace name, never fetched
@@ -140,6 +148,8 @@ class _Page(html.parser.HTMLParser):
     def handle_endtag(self, tag):
         if tag == "a":
             self._a = None
+        if self._notice is not None and tag == self._notice[0]:
+            self._notice = None
         if tag == "form":
             self._form = None
         if tag in ("script", "style"):
@@ -148,6 +158,8 @@ class _Page(html.parser.HTMLParser):
     def handle_data(self, data):
         if self._a is not None and self._in is None:
             self._a[1] += data
+        if self._notice is not None and self._in is None:
+            self._notice[1] += data
         if self._in == "script":
             self.scripts.append(data)
         elif self._in == "style":
@@ -204,6 +216,12 @@ def check(site=SITE, pins=None, spec=True):
                 if len(runs) != 1:
                     red("footer", rel, f"expected the footer run {[t for t, _h in want]} exactly once, "
                                        f"found it {len(runs)} time(s)")
+                notices = [t for _tag, t in p.notices]
+                if notices != [site_footer.FOOTER_NOTICE] or text.count(site_footer.FOOTER_NOTICE) != 1:
+                    red("footer", rel, "expected exactly one footer-notice carrying FastSpring's notice "
+                                       f"verbatim (ruling 734 item 2c), and the notice text exactly once on "
+                                       f"the page, found {notices!r} and {text.count(site_footer.FOOTER_NOTICE)} "
+                                       f"byte-exact cop(ies)")
             if rel.name in ("index.html",) and (rel.parent == pathlib.Path(".") or str(rel.parent) == "waitlist"):
                 ok = any(f["action"] == WAITLIST_ACTION and f["method"] == "post" and "email" in f["fields"] for f in p.forms)
                 if not ok:

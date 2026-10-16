@@ -301,6 +301,7 @@ CSS = brand_fonts.FONT_FACE_CSS + """  :root{--ink:#152238;--ink-soft:#3D4A61;--
   footer.site{max-width:760px;margin:0 auto;padding:24px 24px 48px;border-top:1px solid var(--line)}
   footer.site .footer-links{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:.9rem}
   footer.site .footer-links a{color:var(--ink-soft)}
+  footer.site .footer-notice{margin:12px 0 0;font-size:.85rem;color:var(--ink-soft)}
   .placeholder-banner{background:#B42318;color:#fff;font:700 14px/1.4 """ + brand_fonts.SANS + """;padding:10px 24px}
 """
 
@@ -329,7 +330,7 @@ def render_page(md_bytes, source_name, placeholder_marker=None):
 <main class="legal">
 {body}
 </main>
-<footer class="site">{site_footer.FOOTER_NAV_HTML}</footer>
+<footer class="site">{site_footer.FOOTER_HTML}</footer>
 </body>
 </html>
 """
