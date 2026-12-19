@@ -61,7 +61,7 @@ INDEX = """<!DOCTYPE html>
 <footer><a href="/terms">Terms</a> <a href="/refunds">Refund Policy</a> <a href="/acceptable-use">Acceptable Use</a>
 <a href="/make-good">Make-Good</a> <a href="/privacy">Privacy Notice</a> <a href="/cookies">Cookies</a>
 <a href="mailto:support@meterless.com">support</a> <a href="https://example.org/x">x</a>
-<p class="footer-notice">Our order process is conducted by our online reseller FastSpring. FastSpring is the Merchant of Record for all our orders. FastSpring handles all customer service inquiries and returns.</p></footer>
+<p class="footer-notice">Payments are processed by Stripe. Meterless Limited is the seller.</p></footer>
 </body></html>
 """
 
@@ -209,12 +209,11 @@ def test_NEGATIVE_CONTROL_a_page_with_no_footer_goes_red(site):
     assert any(r["file"] == "about.html" for r in _reds(site, "footer"))
 
 
-# ── the FastSpring notice in the footer (ruling 734 item 2c) ───────────────────────────────────
-def test_the_footer_notice_is_FastSprings_standard_notice_verbatim():
-    """Ruling 734 item 2c: the notice text, word for word, and the HTML that carries it."""
-    assert site_footer.FOOTER_NOTICE == (
-        "Our order process is conducted by our online reseller FastSpring. FastSpring is the Merchant of "
-        "Record for all our orders. FastSpring handles all customer service inquiries and returns.")
+# ── the notice in the footer (ruling 734 item 2c; text: ORDER 045 change 2, O404-2) ─────────────
+def test_the_footer_notice_is_the_stripe_direct_notice_verbatim():
+    """Ruling 734 item 2c: the notice text, word for word, and the HTML that carries it. The text is
+    ORDER 045 change 2 (LEGAL-BENCHMARK_v1 line 206), which replaces FastSpring's notice."""
+    assert site_footer.FOOTER_NOTICE == "Payments are processed by Stripe. Meterless Limited is the seller."
     assert site_footer.FOOTER_NOTICE_HTML == '<p class="footer-notice">' + site_footer.FOOTER_NOTICE + "</p>"
 
 
@@ -228,10 +227,9 @@ def test_every_footer_page_carries_the_notice_once(site, page):
 
 @pytest.mark.parametrize("page", FOOTER_PAGES)
 @pytest.mark.parametrize("old,new", [
-    ("FastSpring handles all customer service inquiries and returns.",
-     "FastSpring handles all customer service enquiries and returns."),      # one word changed
-    ("for all our orders. FastSpring", "for all our orders.  FastSpring"),    # one byte added
-    ("Our order process is conducted by our online reseller FastSpring. ", ""),  # a sentence dropped
+    ("Meterless Limited is the seller.", "Meterless Limited is the vendor."),  # one word changed
+    ("by Stripe. Meterless", "by Stripe.  Meterless"),                        # one byte added
+    ("Payments are processed by Stripe. ", ""),                               # a sentence dropped
 ])
 def test_NEGATIVE_CONTROL_an_altered_footer_notice_goes_red(site, page, old, new):
     s, _ = site
@@ -283,7 +281,7 @@ def test_NEGATIVE_CONTROL_an_entity_encoded_footer_notice_goes_red(site):
     p = s / "privacy" / "index.html"
     text = p.read_text()
     i = text.rindex('class="footer-notice"')
-    p.write_text(text[:i] + text[i:].replace("Merchant of Record", "Merchant&#32;of Record", 1))
+    p.write_text(text[:i] + text[i:].replace("is the seller", "is&#32;the seller", 1))
     assert any(r["file"] == "privacy/index.html" for r in _reds(site, "footer"))
 
 
@@ -390,21 +388,22 @@ def test_NEGATIVE_CONTROL_a_form_that_no_longer_posts_to_the_waitlist_goes_red(s
 # ── the record ─────────────────────────────────────────────────────────────────────────────────
 def test_the_pins_are_the_ruled_full_digests():
     """Ruling 581 (re-pins 554), acceptable-use re-pinned to v1.4 by ruling 588 (7 Oct 2026), all six
-    re-pinned to the FastSpring versions by ruling 734 (16 Oct 2026): six routes, full sha256. A change
-    here changes what the apex may serve."""
+    re-pinned to the FastSpring versions by ruling 734 (16 Oct 2026), all six re-pinned to the
+    Stripe-direct versions by O404-2 (ORDER 404 item 2 / ORDER 685, 19 Dec 2026): six routes, full
+    sha256. A change here changes what the apex may serve."""
     assert legal_pins.PINS == {
-        "terms": ("terms-v1.4-2026-10-16.md",
-                  "1957bc60edec5ee1c9503edce50d8e3e2e2d74d01dd39cafc688a3c6e30386dc"),
-        "refunds": ("refunds-v1.1-2026-10-16.md",
-                    "65af39f39711b305b4f669d03d156b96784e8d62f42b07f8ce10a7f8a1f3d461"),
-        "acceptable-use": ("acceptable-use-v1.5-2026-10-16.md",
-                           "d0bd1d067bcea8d539b105e4f76b70adb7ce15c907327ee9a8caeb559d563ec5"),
-        "make-good": ("make-good-v1.4-2026-10-16.md",
-                      "2697cadf628d4f69e11c7401aba8b411a4266c81636af332f73694f73d30ab03"),
-        "privacy": ("privacy-v1.5-2026-10-16.md",
-                    "4f3b906ddb36087045c1e223051792ae0f2768262999aa651e17078809406e2e"),
-        "cookies": ("cookies-v1.4-2026-10-16.md",
-                    "fea3fb33dc74ca1988576153efbcee3047cbc7b3d373e9706e0ab6a3db98d41a"),
+        "terms": ("terms-v1.5-2026-12-19.md",
+                  "0498435563734e423788f3e0ba41d0d99e641fc37849bf0d278155930336d100"),
+        "refunds": ("refunds-v1.2-2026-12-19.md",
+                    "e914b5c463ba6cf1411bb74314bff3a85dddef2acdcf2e91284d7c481f8bd19d"),
+        "acceptable-use": ("acceptable-use-v1.6-2026-12-19.md",
+                           "ecba318d49abf67d707f41095f1c1715f01f73c01c5a78fc6ac9e5b5643c4c7b"),
+        "make-good": ("make-good-v1.5-2026-12-19.md",
+                      "5cbd2bbdefa3a6dd2c3bf7e90e56186cb5dc17bafc447cd0eaa4724d56b830ec"),
+        "privacy": ("privacy-v1.6-2026-12-19.md",
+                    "964ab3b268a98b3084ac7e569907c33174c4702716c0b7e61f375975e44bb52a"),
+        "cookies": ("cookies-v1.5-2026-12-19.md",
+                    "1c226835e64aae2f93dbaa1f0ef6c44feffefdaaf1a06e5682969d47f4a6ca65"),
     }
 
 
