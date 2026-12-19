@@ -14,7 +14,7 @@ Checks, each with a negative control in `test_check_site.py`:
   footer       (ruling 581 item 4) every published HTML page carries site_footer.FOOTER_LINKS as one
                unbroken run of anchors: the same labels, the same relative hrefs, the same order.
                (ruling 734 item 2c) and exactly one element of class "footer-notice" whose text is
-               site_footer.FOOTER_NOTICE, FastSpring's standard notice, and that text exactly ONCE in
+               site_footer.FOOTER_NOTICE, the Stripe-direct notice, and that text exactly ONCE in
                the file, byte for byte (a second plain copy is red).
                (The old `terms` check, which refused any /terms page, is retired by ruling 581,
                which publishes /terms.)
@@ -218,7 +218,7 @@ def check(site=SITE, pins=None, spec=True):
                                        f"found it {len(runs)} time(s)")
                 notices = [t for _tag, t in p.notices]
                 if notices != [site_footer.FOOTER_NOTICE] or text.count(site_footer.FOOTER_NOTICE) != 1:
-                    red("footer", rel, "expected exactly one footer-notice carrying FastSpring's notice "
+                    red("footer", rel, "expected exactly one footer-notice carrying the footer notice "
                                        f"verbatim (ruling 734 item 2c), and the notice text exactly once on "
                                        f"the page, found {notices!r} and {text.count(site_footer.FOOTER_NOTICE)} "
                                        f"byte-exact cop(ies)")

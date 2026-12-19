@@ -4,30 +4,32 @@ earlier pins: rulings 553 and 554).
 Served UNEDITED: the page is built from the file, and the file is refused unless its sha256 EQUALS
 the full digest below (never a prefix). Nothing may change these digests except a new ruling
 (ruling 588, 7 Oct 2026: acceptable-use moves to v1.4, the Paddle content rules; ruling 734,
-16 Oct 2026: all six move to the FastSpring versions dated 2026-10-16);
+16 Oct 2026: all six move to the FastSpring versions dated 2026-10-16; ORDER 404 item 2 / ORDER
+685 (O404-2), 19 Dec 2026: all six move to the Stripe-direct versions dated 2026-12-19);
 a file that does not match is not served, it fails the build (fail closed).
 
 Directory `_legal/` is excluded from publishing by GitHub Pages (Jekyll skips paths starting with
 an underscore), so the sources live in the repository without becoming routes of their own. The
 superseded sources (privacy v1.3, cookies v1.2, acceptable-use v1.3, and, by ruling 734, terms v1.3,
-refunds v1.0, acceptable-use v1.4, make-good v1.3, privacy v1.4 and cookies v1.3) stay there as
-history and are not pinned.
+refunds v1.0, acceptable-use v1.4, make-good v1.3, privacy v1.4 and cookies v1.3, and, by O404-2,
+terms v1.4, refunds v1.1, acceptable-use v1.5, make-good v1.4, privacy v1.5 and cookies v1.4) stay
+there as history and are not pinned.
 """
 
 # route  ->  (source file in _legal/, required full sha256)
 PINS = {
-    "terms": ("terms-v1.4-2026-10-16.md",
-              "1957bc60edec5ee1c9503edce50d8e3e2e2d74d01dd39cafc688a3c6e30386dc"),
-    "refunds": ("refunds-v1.1-2026-10-16.md",
-                "65af39f39711b305b4f669d03d156b96784e8d62f42b07f8ce10a7f8a1f3d461"),
-    "acceptable-use": ("acceptable-use-v1.5-2026-10-16.md",
-                       "d0bd1d067bcea8d539b105e4f76b70adb7ce15c907327ee9a8caeb559d563ec5"),
-    "make-good": ("make-good-v1.4-2026-10-16.md",
-                  "2697cadf628d4f69e11c7401aba8b411a4266c81636af332f73694f73d30ab03"),
-    "privacy": ("privacy-v1.5-2026-10-16.md",
-                "4f3b906ddb36087045c1e223051792ae0f2768262999aa651e17078809406e2e"),
-    "cookies": ("cookies-v1.4-2026-10-16.md",
-                "fea3fb33dc74ca1988576153efbcee3047cbc7b3d373e9706e0ab6a3db98d41a"),
+    "terms": ("terms-v1.5-2026-12-19.md",
+              "0498435563734e423788f3e0ba41d0d99e641fc37849bf0d278155930336d100"),
+    "refunds": ("refunds-v1.2-2026-12-19.md",
+                "e914b5c463ba6cf1411bb74314bff3a85dddef2acdcf2e91284d7c481f8bd19d"),
+    "acceptable-use": ("acceptable-use-v1.6-2026-12-19.md",
+                       "ecba318d49abf67d707f41095f1c1715f01f73c01c5a78fc6ac9e5b5643c4c7b"),
+    "make-good": ("make-good-v1.5-2026-12-19.md",
+                  "5cbd2bbdefa3a6dd2c3bf7e90e56186cb5dc17bafc447cd0eaa4724d56b830ec"),
+    "privacy": ("privacy-v1.6-2026-12-19.md",
+                "964ab3b268a98b3084ac7e569907c33174c4702716c0b7e61f375975e44bb52a"),
+    "cookies": ("cookies-v1.5-2026-12-19.md",
+                "1c226835e64aae2f93dbaa1f0ef6c44feffefdaaf1a06e5682969d47f4a6ca65"),
 }
 
 # Placeholder sources, used ONLY by `build_legal_pages.py --placeholder` before the pack lands.

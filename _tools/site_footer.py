@@ -1,6 +1,7 @@
 """The site footer (ruling 581 item 4): the SAME links, in this order, with these labels, on every
 published page (index, waitlist, joined and the six legal pages). Relative links only. Ruling 734
-item 2c adds FastSpring's standard notice, verbatim, to the same footers (FOOTER_NOTICE below).
+item 2c added a footer notice, verbatim, to the same footers (FOOTER_NOTICE below); ORDER 045
+change 2 (O404-2) replaces its FastSpring text with the Stripe-direct sentence.
 
 `mdpage.render_page` writes FOOTER_NAV_HTML on every legal page; index.html, waitlist/index.html
 and joined/index.html carry the same six anchors by hand. `check_site.py` (check `footer`) proves
@@ -24,14 +25,13 @@ FOOTER_NAV_HTML = ('<nav class="footer-links" aria-label="Legal">'
                              for t, h in FOOTER_LINKS)
                    + "</nav>")
 
-# Ruling 734 item 2c: FastSpring's standard notice, VERBATIM, in every footer. `mdpage.render_page`
+# Ruling 734 item 2c: the footer notice, VERBATIM, in every footer. Its text is the Stripe-direct
+# sentence of ORDER 045 change 2 (LEGAL-BENCHMARK_v1 line 206), replacing FastSpring's notice (O404-2). `mdpage.render_page`
 # writes FOOTER_NOTICE_HTML on the six legal pages; index.html, waitlist/index.html and
 # joined/index.html carry the same text by hand in an element of class "footer-notice".
 # `check_site.py` (check `footer`) proves every published HTML page carries exactly one such element
 # whose text is FOOTER_NOTICE, byte for byte.
-FOOTER_NOTICE = ("Our order process is conducted by our online reseller FastSpring. FastSpring is the "
-                 "Merchant of Record for all our orders. FastSpring handles all customer service "
-                 "inquiries and returns.")
+FOOTER_NOTICE = "Payments are processed by Stripe. Meterless Limited is the seller."
 
 FOOTER_NOTICE_HTML = f'<p class="footer-notice">{html.escape(FOOTER_NOTICE, quote=False)}</p>'
 
