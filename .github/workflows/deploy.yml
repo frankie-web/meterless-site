@@ -1,0 +1,63 @@
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: deploy-cloudflare-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Stage clean static output
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/site && mkdir -p /tmp/site
+          cp -a . /tmp/site/
+          rm -rf /tmp/site/.git /tmp/site/.github /tmp/site/functions /tmp/site/_legal /tmp/site/_tools /tmp/site/_site /tmp/site/CNAME /tmp/site/.gitignore /tmp/site/_redirects
+          test -f /tmp/site/index.html
+          test -f /tmp/site/404.html
+          for x in _legal _tools _site .github functions CNAME .gitignore; do
+            if [ -e "/tmp/site/$x" ]; then echo "ERROR: $x present in /tmp/site"; exit 1; fi
+          done
+          ls -la /tmp/site
+
+      # Run from the repo root so Wrangler bundles ./functions/_middleware.js.
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: feac5cb113819d1e1b0553c6896e97b2
+        run: npx --yes wrangler@4 pages deploy /tmp/site --project-name=meterless-site --branch=main --commit-dirty=true
+
+      - name: Verify live site
+        run: |
+          set -uo pipefail
+          sleep 5
+          fail=0
+          code() { curl -s -o /dev/null -w '%{http_code}' "$1"; }
+          c=$(code https://meterless.com/); echo "apex $c (want 200)"; [ "$c" = 200 ] || fail=1
+          h=$(curl -sI https://www.meterless.com/); echo "$h" | head -1
+          c=$(echo "$h" | awk 'NR==1{print $2}'); loc=$(echo "$h" | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')
+          echo "www $c location=$loc (want 301 -> https://meterless.com/)"
+          [ "$c" = 301 ] || fail=1
+          case "$loc" in https://meterless.com/*) ;; *) fail=1;; esac
+          for p in _legal _tools _site; do
+            c=$(code "https://meterless.com/$p/"); echo "/$p/ $c (want 404)"; [ "$c" = 404 ] || fail=1
+          done
+          exit $fail
